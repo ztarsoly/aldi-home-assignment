@@ -1,0 +1,79 @@
+name: Automated Tests for ALDI Home Assignment
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run Playwright tests (the config starts the mock app)
+        run: npx playwright test
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+  selenium-junit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Start mock app
+        run: node mock-server/server.js &
+      - name: Wait for mock app
+        run: npx --yes wait-on --timeout 60000 http-get://localhost:4200/login
+      - name: Run Selenium/JUnit tests
+        working-directory: selenium-junit
+        run: mvn -B test
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: selenium-junit-report
+          path: selenium-junit/target/surefire-reports/
+          retention-days: 7
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run Playwright tests in Docker
+        run: docker compose -f docker/docker-compose.yml run --rm --build playwright
+      - name: Run Selenium/JUnit tests in Docker
+        if: ${{ !cancelled() }}
+        run: docker compose -f docker/docker-compose.yml run --rm --build selenium
+      - name: Tear down
+        if: ${{ always() }}
+        run: docker compose -f docker/docker-compose.yml down -v
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: docker-test-reports
+          path: |
+            playwright-report/
+            selenium-junit/target/surefire-reports/
+          retention-days: 7

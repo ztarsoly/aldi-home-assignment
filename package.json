@@ -1,0 +1,20 @@
+{
+  "name": "aldi-home-assignment",
+  "version": "1.0.0",
+  "description": "QA homework: Playwright UI + API tests against a local mock app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "mock-app": "node mock-server/server.js",
+    "test": "playwright test",
+    "test:ui": "playwright test tests/login.spec.ts",
+    "test:api": "playwright test tests/api.spec.ts",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

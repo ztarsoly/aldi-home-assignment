@@ -1,0 +1,32 @@
+services:
+  mock-app:
+    image: node:24-alpine
+    working_dir: /mock-app
+    command: node mock-server/server.js
+    volumes:
+      - ..:/mock-app:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4200/login"]
+      interval: 3s
+      retries: 10
+  playwright:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.playwright
+    depends_on:
+      mock-app:
+        condition: service_healthy
+    environment:
+      - BASE_URL=http://mock-app:4200
+    volumes:
+      - ../playwright-report:/mock-app/playwright-report
+  selenium:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.selenium
+    depends_on:
+      mock-app:
+        condition: service_healthy
+    shm_size: 1gb
+    volumes:
+      - ../selenium-junit/target/surefire-reports:/selenium-junit/target/surefire-reports

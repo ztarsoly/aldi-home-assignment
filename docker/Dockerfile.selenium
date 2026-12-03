@@ -1,0 +1,10 @@
+FROM debian:bookworm-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates chromium chromium-driver fonts-liberation maven openjdk-17-jdk-headless \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /selenium-junit
+COPY selenium-junit/pom.xml .
+RUN mvn -B -q dependency:go-offline
+COPY selenium-junit/src ./src
+RUN mvn -B -q test-compile
+CMD ["mvn", "-B", "test", "-DbaseUrl=http://mock-app:4200", "-DnoSandbox=true"]
